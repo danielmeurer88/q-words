@@ -9,22 +9,35 @@ export type EasyTooltipOptions = {
     anchorName?: string;
 };
 
+const helper = {
+    viewTrUniqueNumber: 0
+};
 
 export function addEasyTooltip(target: HTMLElement, opt: EasyTooltipOptions) {
 
+    const num = helper.viewTrUniqueNumber;
+    helper.viewTrUniqueNumber = num + 1;
+
     opt.prefix ||= 'easy-';
-    opt.anchorName ||= '--easy-anchor-name';
+    opt.anchorName ||= '--' + opt.prefix + 'anchor-name';
+
+    const defClass = opt.prefix + 'tooltip-default-class-' + num;
 
     if (!opt.anchorName.startsWith('--')) {
         opt.anchorName = '--' + opt.anchorName;
     }
 
-    addTooltipStyleToHead(opt.prefix, opt.anchorName);
+    const styleEl = addTooltipStyleToHead(opt.prefix, opt.anchorName, num, defClass);
 
     const t = document.createElement('div')!;
-
+    
     const remFn = () => {
-        t.remove();
+        const transition = document.startViewTransition(() => {
+            t.remove();
+        });
+        transition.finished.then(() => {
+            styleEl.remove();
+        });
     };
 
     if (target.nextElementSibling) {
@@ -38,7 +51,7 @@ export function addEasyTooltip(target: HTMLElement, opt: EasyTooltipOptions) {
     }
 
     if (!opt.noDefaultClass) {
-        t.classList.add(opt.prefix + 'tooltip-default-class');
+        t.classList.add(defClass);
     }
     
 
@@ -54,7 +67,13 @@ export function addEasyTooltip(target: HTMLElement, opt: EasyTooltipOptions) {
         t.append(...opt.htmlContent);
     }
     
-    target.style.anchorName = opt.anchorName;
+    // so that you are not overwriting existing anchornames
+    const listOfAnchorNames = (target.style.anchorName + '').split(',').filter(name => !!name).map(name => name.trim());
+
+    if (!listOfAnchorNames.includes(opt.anchorName)) {
+        listOfAnchorNames.push(opt.anchorName);
+        target.style.anchorName = listOfAnchorNames.join(',');
+    }
 
     return {
         removeTooltip: remFn,
@@ -62,19 +81,32 @@ export function addEasyTooltip(target: HTMLElement, opt: EasyTooltipOptions) {
 
 }
 
-function addTooltipStyleToHead(prefix: string, anchorName: string) {
 
-    const styleId = prefix + 'TooltipStyleId';
-    const defaultClass = prefix + 'tooltip-default-class';
+function addTooltipStyleToHead(prefix: string, anchorName: string, num: number, defaultClass: string) {
+
+    console.log('addTooltipStyleToHead', num);
+
+    const styleId = prefix + 'TooltipStyleId-' + num;
+
+    const viewTransitionName = prefix + 'view-transition-name-num-' + num;
+    const aniDuration = '300ms';
 
     let styleEl = document.head.querySelector('style#' + styleId) as HTMLStyleElement;
 
     if (styleEl) {
-        return;
+
+        // maybe style was found but 
+
+        return styleEl;
     }
 
     const style = `
     
+        /* all elements that have a .defaultClass as a direct child -> parent selector */
+        *:has(> .${defaultClass}) {
+            anchor-scope: all;
+        }
+
         .${defaultClass} {
             position: fixed;
             position-anchor: ${anchorName};
@@ -91,7 +123,7 @@ function addTooltipStyleToHead(prefix: string, anchorName: string) {
 
             opacity: 1;
             transition-property: opacity;
-            transition-duration: 300ms;
+            transition-duration: ${aniDuration};
             transition-timing-function: ease-in-out;
 
             @starting-style {
@@ -102,6 +134,8 @@ function addTooltipStyleToHead(prefix: string, anchorName: string) {
             border: 2px solid;
             border-radius: 1ch;
             corner-shape: squircle;
+
+            view-transition-name: ${viewTransitionName};
 
             background-color: white;
             color: black;
@@ -130,11 +164,27 @@ function addTooltipStyleToHead(prefix: string, anchorName: string) {
             left: unset;
         }
 
+        ::view-transition-old(${viewTransitionName}) {
+          animation: fade-out ${aniDuration} ease-in forwards;
+          z-index: 10000000000;
+        }
+
+        @keyframes fade-out {
+          from {
+            opacity: 1;
+          }
+          to {
+            opacity: 0;
+          }
+        }
+
     `;
 
     styleEl = document.createElement('style');
     styleEl.setAttribute('id', styleId);
     styleEl.innerText = style;
     document.head.appendChild(styleEl);
+
+    return styleEl;
 
 }
