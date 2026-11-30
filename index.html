@@ -11,25 +11,53 @@
     <div id="status-bar" class="bar">
 
       <div class="status-current-container">
-        Status: <span class="status-text"></span>
+        <span data-i18n="status">Status</span>: <span class="status-text"></span>
       </div>
 
       <div class="allowed-current-container">
-        Allowed: <span class="allowed-text"></span>
+        <span data-i18n="allowed">Allowed</span>: <span class="allowed-text"></span>
       </div>
 
       <div class="solutions-current-container">
-        Solutions: <span class="solutions-text"></span>
+        <span data-i18n="solutions">Solutions</span>: <span class="solutions-text"></span>
+      </div>
+
+      <div class="language-switcher" role="group" aria-label="Language">
+        <button type="button" class="lang-btn" data-lang="de" lang="de" title="Deutsch" aria-label="Deutsch" aria-pressed="false">
+          <svg viewBox="0 0 5 3" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+            <rect width="5" height="3" fill="#000000"/>
+            <rect y="1" width="5" height="1" fill="#dd0000"/>
+            <rect y="2" width="5" height="1" fill="#ffce00"/>
+          </svg>
+        </button>
+        <button type="button" class="lang-btn" data-lang="en" lang="en" title="English" aria-label="English" aria-pressed="false">
+          <svg viewBox="0 0 60 30" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+            <clipPath id="uk-flag-clip">
+              <path d="M30,15 h30 v15 z v15 h-30 z h-30 v-15 z v-15 h30 z"/>
+            </clipPath>
+            <path d="M0,0 v30 h60 v-30 z" fill="#00247d"/>
+            <path d="M0,0 L60,30 M60,0 L0,30" stroke="#ffffff" stroke-width="6"/>
+            <path d="M0,0 L60,30 M60,0 L0,30" clip-path="url(#uk-flag-clip)" stroke="#cf142b" stroke-width="4"/>
+            <path d="M30,0 v30 M0,15 h60" stroke="#ffffff" stroke-width="10"/>
+            <path d="M30,0 v30 M0,15 h60" stroke="#cf142b" stroke-width="6"/>
+          </svg>
+        </button>
+        <button type="button" class="lang-btn" data-lang="es" lang="es" title="Español" aria-label="Español" aria-pressed="false">
+          <svg viewBox="0 0 3 2" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+            <rect width="3" height="2" fill="#aa151b"/>
+            <rect y="0.5" width="3" height="1" fill="#f1bf00"/>
+          </svg>
+        </button>
       </div>
 
     </div>
     <div id="option-bar" class="bar">
        <div class="option-all-words">
-        <span>Use non solution words as well -</span>
+        <span data-i18n="useNonSolutionWords">Use non solution words as well -</span>
         <input type="checkbox" id="all-words-cb" name="all-words" value="all-words">
       </div>
       <div class="option-show-words">
-        <span>Show words instead of amount</span>
+        <span data-i18n="showWords">Show words instead of amount</span>
         <input type="checkbox" id="show-words-cb" name="show-words" value="show-words">
       </div>
     </div>
@@ -40,7 +68,7 @@
       <div class="form">
 
         <div class="reset-bar">
-          <button id="RESET_BTN">RESET</button>
+          <button id="RESET_BTN" data-i18n="reset">RESET</button>
         </div>
 
         <div class="input-field">
@@ -52,14 +80,14 @@
         </div>
 
         <div class="yellows">
-          <textarea placeholder="Yellow Letters" class="letter-area yellow-letters"></textarea>
+          <textarea placeholder="Yellow Letters" data-i18n-placeholder="yellowLetters" class="letter-area yellow-letters"></textarea>
         </div>
 
         <div class="greys">
-          <textarea placeholder="Grey Letters" class="letter-area grey-letters"></textarea>
+          <textarea placeholder="Grey Letters" data-i18n-placeholder="greyLetters" class="letter-area grey-letters"></textarea>
         </div>
 
-        <button id="GET_WORDS">Get Words</button>
+        <button id="GET_WORDS" data-i18n="getWords">Get Words</button>
 
         <div id="solution-matches" class="matches-container"></div>
 

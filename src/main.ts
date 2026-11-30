@@ -1,12 +1,17 @@
-import { SCRIPT_CONTENT } from './list';
 import './style.css'
 import { addEasyTooltip } from './tooltip.functions';
+import { getLanguage, initLanguage, onLanguageChange, t } from './i18n';
+import { loadWordList } from './word-lists';
 
+type StatusState = 'ready' | 'loading' | 'error';
 
 const WORDS = {
   allowed: new Set<string>(),
   solutions: new Set<string>()
 };
+
+let lastMatches: { solutionMatches: string[]; allowedMatches: string[] } | null = null;
+let loadToken = 0;
 
 function getInputFields() {
 
@@ -88,7 +93,7 @@ function wordMatches(word: string, input: string, yellows = '', greys = '') {
   return false;
 }
 
-function setStatus(state?: 'ready' | 'loading' | 'error') {
+function setStatus(state?: StatusState) {
 
   const sp = document.body.querySelector('.status-text') as HTMLSpanElement;
   
@@ -111,7 +116,7 @@ function setStatus(state?: 'ready' | 'loading' | 'error') {
   }
 
   if (state) {
-    sp.innerText = state;
+    sp.innerText = t(state);
   }
 
   const asp = document.body.querySelector('.allowed-text') as HTMLSpanElement;
@@ -122,78 +127,91 @@ function setStatus(state?: 'ready' | 'loading' | 'error') {
 
 }
 
-// called on startup
-function updateStatus() {
-  setStatus('loading');
-  updateScriptContent()
-  setStatus('ready');
-}
-
-function updateScriptContent() {
-
-  const scriptContent = SCRIPT_CONTENT;
-
-  const allowListStartI = scriptContent.indexOf('[');
-  const allowListEndI = scriptContent.indexOf(']');
-  const allowListString = scriptContent.substring(allowListStartI, allowListEndI) + ']';
-
-  const allowList = JSON.parse(allowListString);
-
-  const solutionsStartI = scriptContent.indexOf('[', allowListEndI + 1);
-  const solutionsEndI = scriptContent.indexOf(']', allowListEndI + 1);
-
-  const solutionsString = scriptContent.substring(solutionsStartI, solutionsEndI) + ']';
-
-  const solutions = JSON.parse(solutionsString);
-  
+// called on startup and whenever the language changes
+async function updateStatus() {
+  const token = ++loadToken;
+  const language = getLanguage();
 
   WORDS.allowed.clear();
   WORDS.solutions.clear();
+  setStatus('loading');
 
-  if (Array.isArray(solutions)) {
-    solutions.sort();
-    solutions.forEach(word => {
+  try {
+    const list = await loadWordList(language);
+
+    if (token !== loadToken) {
+      return false;
+    }
+
+    list.solutions.forEach(word => {
       WORDS.solutions.add(word);
     });
-  }
 
-  if (Array.isArray(allowList)) {
-    allowList.sort();
-    allowList.forEach(word => {
+    list.allowed.forEach(word => {
       if (!WORDS.solutions.has(word)) {
         WORDS.allowed.add(word);
       }
     });
+
+    setStatus('ready');
+    return true;
+  } catch (error) {
+    console.error('Could not load the word list', error);
+
+    if (token !== loadToken) {
+      return false;
+    }
+
+    setStatus('error');
+    return false;
   }
-
-
 }
 
 function getWordsAndWriteResult() {
   
-  const matches = getMatches();
+  lastMatches = getMatches();
+  renderMatches();
+}
+
+function renderMatches() {
+
+  if (!lastMatches) {
+    return;
+  }
+
   const divs = document.body.querySelectorAll('.matches-container');
 
   const showWordsCb = document.body.querySelector('#show-words-cb') as HTMLInputElement;
   
   if (showWordsCb?.checked) {
-    (divs[0] as HTMLDivElement).innerText = matches.solutionMatches.join(', ');
-    (divs[1] as HTMLDivElement).innerText = matches.allowedMatches.join(', ');
+    (divs[0] as HTMLDivElement).innerText = lastMatches.solutionMatches.join(', ');
+    (divs[1] as HTMLDivElement).innerText = lastMatches.allowedMatches.join(', ');
   } else {
 
-    let len = matches.solutionMatches.length;
-    let str = len + ' ' + (len === 1 ? 'Solution' : 'Solutions');
+    let len = lastMatches.solutionMatches.length;
+    let str = len + ' ' + t(len === 1 ? 'solution' : 'solutionsPlural');
     (divs[0] as HTMLDivElement).innerText = str;
 
-    len = matches.allowedMatches.length;
-    str = len + ' ' + (len === 1 ? 'Solution' : 'Solutions');
+    len = lastMatches.allowedMatches.length;
+    str = len + ' ' + t(len === 1 ? 'solution' : 'solutionsPlural');
     (divs[1] as HTMLDivElement).innerText = str;
   }
 }
 
 document.addEventListener('DOMContentLoaded', () => {
 
-  updateStatus();
+  initLanguage();
+
+  onLanguageChange(async () => {
+    const hadMatches = lastMatches !== null;
+    const loaded = await updateStatus();
+
+    if (loaded && hadMatches) {
+      getWordsAndWriteResult();
+    }
+  });
+
+  void updateStatus();
 
   const allWordsCB = (document.body.querySelector('#all-words-cb') as HTMLInputElement);
   allWordsCB.addEventListener('input', () => {
@@ -214,7 +232,7 @@ document.addEventListener('DOMContentLoaded', () => {
     getWordsAndWriteResult();
 
     addEasyTooltip(getWordsButton, {
-      text: 'Clicked',
+      text: t('clicked'),
       classes: ['get-words-button-tooltip'],
       duration: 1000
     });
@@ -224,6 +242,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const resetButton = document.querySelector('#RESET_BTN') as HTMLButtonElement;
 
   resetButton.addEventListener('click', () => {
+    lastMatches = null;
+
     let elements = document.querySelectorAll('.form input');
     elements.forEach(el => {
       (el as HTMLInputElement).value = '';
@@ -241,7 +261,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     addEasyTooltip(resetButton, {
-      text: 'Resetted',
+      text: t('resetted'),
       classes: ['reset-button-tooltip'],
       duration: 1000
     });
@@ -254,7 +274,9 @@ document.addEventListener('DOMContentLoaded', () => {
     inp.addEventListener('input', e => {
       let letter = typeof e.data === 'string' ? e.data.toUpperCase() : '_';
 
-      if (!/^[A-Z_]$/.test(letter)) {
+      const letterPattern = getLanguage() === 'es' ? /^[A-ZÑ_]$/ : /^[A-Z_]$/;
+
+      if (!letterPattern.test(letter)) {
         letter = '_';
       }
 
@@ -285,7 +307,7 @@ document.addEventListener('DOMContentLoaded', () => {
       getWordsAndWriteResult();
 
       addEasyTooltip(getWordsButton, {
-        text: 'Pressed',
+        text: t('pressed'),
         classes: ['get-words-button-tooltip'],
         duration: 1000
       });
@@ -301,14 +323,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const ta = e.target as HTMLTextAreaElement;
 
     const upperText = ta.value.toUpperCase();
-    const cc = (e.data || '').charCodeAt(0);
-    console.log('input ', e.data, cc);
+    const disallowed = getLanguage() === 'es' ? /[^A-ZÑ]/g : /[^A-Z]/g;
 
-    const [min, max] = ['A'.charCodeAt(0), 'Z'.charCodeAt(0)];
-
-    let finalText = upperText.split('').filter(c => c.charCodeAt(0) >= min && c.charCodeAt(0) <= max).join('');
-    
-    ta.value = finalText;
+    ta.value = upperText.replace(disallowed, '');
   }
 
   yellowsTA.addEventListener('input', taInputHandler);
