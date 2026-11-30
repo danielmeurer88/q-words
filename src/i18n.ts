@@ -63,7 +63,7 @@ const translations = {
 export type TranslationKey = keyof typeof translations.en;
 
 const STORAGE_KEY = 'q-words.language';
-const DEFAULT_LANGUAGE: Language = 'en';
+const DEFAULT_LANGUAGE: Language = 'de';
 const CHANGE_EVENT = 'app-languagechange';
 
 let currentLanguage: Language = DEFAULT_LANGUAGE;
