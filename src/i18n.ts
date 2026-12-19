@@ -63,7 +63,7 @@ const translations = {
 export type TranslationKey = keyof typeof translations.en;
 
 const STORAGE_KEY = 'q-words.language';
-const DEFAULT_LANGUAGE: Language = 'de';
+const DEFAULT_LANGUAGE: Language = 'en';
 const CHANGE_EVENT = 'app-languagechange';
 
 let currentLanguage: Language = DEFAULT_LANGUAGE;
@@ -123,8 +123,15 @@ export function initLanguage(): void {
     // Storage can be unavailable (private mode).
   }
 
-  const language: Language =
+  let language: Language =
     stored === 'de' || stored === 'en' || stored === 'es' ? stored : DEFAULT_LANGUAGE;
+
+  // German is hidden behind the unlock ritual, so a previously saved 'de' is
+  // overridden with the default language (English) when the page loads.
+  // setLanguage() persists this back to localStorage, wiping the stored 'de'.
+  if (language === 'de') {
+    language = DEFAULT_LANGUAGE;
+  }
 
   document.querySelectorAll<HTMLButtonElement>('.lang-btn').forEach(btn => {
     btn.addEventListener('click', () => {

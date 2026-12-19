@@ -140,6 +140,17 @@ p {
   }
 }
 
+/* The German button is removed from view by default so it cannot be seen or
+   selected. It is only revealed once the unlock condition is met (the
+   "de-unlocked" class is added to <body> by the script). */
+.lang-btn[data-lang="de"] {
+  display: none;
+}
+
+body.de-unlocked .lang-btn[data-lang="de"] {
+  display: inline-block;
+}
+
 #app {
   
   text-align: center;

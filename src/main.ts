@@ -226,6 +226,29 @@ document.addEventListener('DOMContentLoaded', () => {
 
   });
 
+  // The German language button is hidden by CSS by default. It is revealed only
+  // after the user checks and unchecks the first checkbox three times (three
+  // complete check -> uncheck cycles).
+  let deUnlockCycles = 0;
+  let deUnlocked = false;
+  let deLastChecked = allWordsCB.checked;
+
+  allWordsCB.addEventListener('change', () => {
+
+    // A full cycle is counted when the box goes from checked back to unchecked.
+    if (deLastChecked && !allWordsCB.checked) {
+      deUnlockCycles += 1;
+
+      if (deUnlockCycles >= 3 && !deUnlocked) {
+        deUnlocked = true;
+        document.body.classList.add('de-unlocked');
+      }
+    }
+
+    deLastChecked = allWordsCB.checked;
+
+  });
+
   const getWordsButton = document.querySelector('#GET_WORDS') as HTMLButtonElement;
 
   getWordsButton.addEventListener('click', () => {
